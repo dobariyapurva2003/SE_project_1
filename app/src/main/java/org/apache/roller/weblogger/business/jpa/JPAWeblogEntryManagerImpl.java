@@ -68,6 +68,7 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
     private final Weblogger roller;
     private final JPAPersistenceStrategy strategy;
     private final CategoryService categoryService;
+    private final CommentService commentService;
     
     // cached mapping of entryAnchors -> entryIds
     private final Map<String, String> entryAnchorToIdMap = Collections.synchronizedMap(new HashMap<String, String>());
@@ -82,11 +83,12 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
     
     
     @com.google.inject.Inject
-    protected JPAWeblogEntryManagerImpl(Weblogger roller, JPAPersistenceStrategy strategy,CategoryService categoryService) {
+    protected JPAWeblogEntryManagerImpl(Weblogger roller, JPAPersistenceStrategy strategy,CategoryService categoryService, CommentService commentService) {
         LOG.debug("Instantiating JPA Weblog Manager");
         this.roller = roller;
         this.strategy = strategy;
         this.categoryService = categoryService;
+        this.commentService = commentService;
     }
     
     /**
@@ -163,10 +165,11 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
      */
     @Override
     public void saveComment(WeblogEntryComment comment) throws WebloggerException {
-        this.strategy.store(comment);
+        // this.strategy.store(comment);
         
-        // update weblog last modified date.  date updated by saveWebsite()
-        roller.getWeblogManager().saveWeblog(comment.getWeblogEntry().getWebsite());
+        // // update weblog last modified date.  date updated by saveWebsite()
+        // roller.getWeblogManager().saveWeblog(comment.getWeblogEntry().getWebsite());
+        commentService.saveComment(comment);
     }
     
     /**
@@ -174,10 +177,11 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
      */
     @Override
     public void removeComment(WeblogEntryComment comment) throws WebloggerException {
-        this.strategy.remove(comment);
+        // this.strategy.remove(comment);
         
-        // update weblog last modified date.  date updated by saveWebsite()
-        roller.getWeblogManager().saveWeblog(comment.getWeblogEntry().getWebsite());
+        // // update weblog last modified date.  date updated by saveWebsite()
+        // roller.getWeblogManager().saveWeblog(comment.getWeblogEntry().getWebsite());
+        commentService.removeComment(comment);
     }
     
     /**
@@ -637,57 +641,58 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
     @Override
     public List<WeblogEntryComment> getComments(CommentSearchCriteria csc) throws WebloggerException {
         
-        List<Object> params = new ArrayList<>();
-        int size = 0;
-        StringBuilder queryString = new StringBuilder();
-        queryString.append("SELECT c FROM WeblogEntryComment c ");
+        // List<Object> params = new ArrayList<>();
+        // int size = 0;
+        // StringBuilder queryString = new StringBuilder();
+        // queryString.append("SELECT c FROM WeblogEntryComment c ");
         
-        StringBuilder whereClause = new StringBuilder();
-        if (csc.getEntry() != null) {
-            params.add(size++, csc.getEntry());
-            whereClause.append("c.weblogEntry = ?").append(size);
-        } else if (csc.getWeblog() != null) {
-            params.add(size++, csc.getWeblog());
-            whereClause.append("c.weblogEntry.website = ?").append(size);
-        }
+        // StringBuilder whereClause = new StringBuilder();
+        // if (csc.getEntry() != null) {
+        //     params.add(size++, csc.getEntry());
+        //     whereClause.append("c.weblogEntry = ?").append(size);
+        // } else if (csc.getWeblog() != null) {
+        //     params.add(size++, csc.getWeblog());
+        //     whereClause.append("c.weblogEntry.website = ?").append(size);
+        // }
         
-        if (csc.getSearchText() != null) {
-            params.add(size++, "%" + csc.getSearchText().toUpperCase() + "%");
-            appendConjuctionToWhereclause(whereClause, "upper(c.content) LIKE ?").append(size);
-        }
+        // if (csc.getSearchText() != null) {
+        //     params.add(size++, "%" + csc.getSearchText().toUpperCase() + "%");
+        //     appendConjuctionToWhereclause(whereClause, "upper(c.content) LIKE ?").append(size);
+        // }
         
-        if (csc.getStartDate() != null) {
-            Timestamp start = new Timestamp(csc.getStartDate().getTime());
-            params.add(size++, start);
-            appendConjuctionToWhereclause(whereClause, "c.postTime >= ?").append(size);
-        }
+        // if (csc.getStartDate() != null) {
+        //     Timestamp start = new Timestamp(csc.getStartDate().getTime());
+        //     params.add(size++, start);
+        //     appendConjuctionToWhereclause(whereClause, "c.postTime >= ?").append(size);
+        // }
         
-        if (csc.getEndDate() != null) {
-            Timestamp end = new Timestamp(csc.getEndDate().getTime());
-            params.add(size++, end);
-            appendConjuctionToWhereclause(whereClause, "c.postTime <= ?").append(size);
-        }
+        // if (csc.getEndDate() != null) {
+        //     Timestamp end = new Timestamp(csc.getEndDate().getTime());
+        //     params.add(size++, end);
+        //     appendConjuctionToWhereclause(whereClause, "c.postTime <= ?").append(size);
+        // }
         
-        if (csc.getStatus() != null) {
-            params.add(size++, csc.getStatus());
-            appendConjuctionToWhereclause(whereClause, "c.status = ?").append(size);
-        }
+        // if (csc.getStatus() != null) {
+        //     params.add(size++, csc.getStatus());
+        //     appendConjuctionToWhereclause(whereClause, "c.status = ?").append(size);
+        // }
         
-        if(whereClause.length() != 0) {
-            queryString.append(" WHERE ").append(whereClause);
-        }
-        if (csc.isReverseChrono()) {
-            queryString.append(" ORDER BY c.postTime DESC");
-        } else {
-            queryString.append(" ORDER BY c.postTime ASC");
-        }
+        // if(whereClause.length() != 0) {
+        //     queryString.append(" WHERE ").append(whereClause);
+        // }
+        // if (csc.isReverseChrono()) {
+        //     queryString.append(" ORDER BY c.postTime DESC");
+        // } else {
+        //     queryString.append(" ORDER BY c.postTime ASC");
+        // }
         
-        TypedQuery<WeblogEntryComment> query = strategy.getDynamicQuery(queryString.toString(), WeblogEntryComment.class);
-        setFirstMax( query, csc.getOffset(), csc.getMaxResults());
-        for (int i=0; i<params.size(); i++) {
-            query.setParameter(i+1, params.get(i));
-        }
-        return query.getResultList();
+        // TypedQuery<WeblogEntryComment> query = strategy.getDynamicQuery(queryString.toString(), WeblogEntryComment.class);
+        // setFirstMax( query, csc.getOffset(), csc.getMaxResults());
+        // for (int i=0; i<params.size(); i++) {
+        //     query.setParameter(i+1, params.get(i));
+        // }
+        // return query.getResultList();
+        return commentService.getComments(csc);
         
     }
     
@@ -760,7 +765,8 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
      */
     @Override
     public WeblogEntryComment getComment(String id) throws WebloggerException {
-        return (WeblogEntryComment) this.strategy.load(WeblogEntryComment.class, id);
+        // return (WeblogEntryComment) this.strategy.load(WeblogEntryComment.class, id);
+        return commentService.getComment(id);
     }
     
     /**
