@@ -51,7 +51,7 @@ import org.apache.roller.weblogger.pojos.WeblogEntryAttribute;
 import org.apache.roller.weblogger.pojos.StatCountCountComparator;
 import org.apache.roller.util.DateUtil;
 import org.apache.roller.weblogger.business.WeblogEntryManager;
-import org.apache.roller.weblogger.business.jpa.CategoryService;
+
 
 
 /**
@@ -69,26 +69,23 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
     private final JPAPersistenceStrategy strategy;
     private final CategoryService categoryService;
     private final CommentService commentService;
+    private final TagService tagService;
     
     // cached mapping of entryAnchors -> entryIds
     private final Map<String, String> entryAnchorToIdMap = Collections.synchronizedMap(new HashMap<String, String>());
-    
-    private static final Comparator<TagStat> TAG_STAT_NAME_COMPARATOR = new TagStatComparator();
-    
-    private static final Comparator<TagStat> TAG_STAT_COUNT_REVERSE_COMPARATOR =
-            Collections.reverseOrder(TagStatCountComparator.getInstance());
-    
+
     private static final Comparator<StatCount> STAT_COUNT_COUNT_REVERSE_COMPARATOR =
             Collections.reverseOrder(StatCountCountComparator.getInstance());
     
     
     @com.google.inject.Inject
-    protected JPAWeblogEntryManagerImpl(Weblogger roller, JPAPersistenceStrategy strategy,CategoryService categoryService, CommentService commentService) {
+    protected JPAWeblogEntryManagerImpl(Weblogger roller, JPAPersistenceStrategy strategy,CategoryService categoryService, CommentService commentService, TagService tagService) {
         LOG.debug("Instantiating JPA Weblog Manager");
         this.roller = roller;
         this.strategy = strategy;
         this.categoryService = categoryService;
         this.commentService = commentService;
+        this.tagService = tagService;
     }
     
     /**
@@ -96,14 +93,6 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
      */
     @Override
     public void saveWeblogCategory(WeblogCategory cat) throws WebloggerException {
-        // boolean exists = getWeblogCategory(cat.getId()) != null;
-        // if (!exists && isDuplicateWeblogCategoryName(cat)) {
-        //     throw new WebloggerException("Duplicate category name, cannot save category");
-        // }
-
-        // // update weblog last modified date.  date updated by saveWebsite()
-        // roller.getWeblogManager().saveWeblog(cat.getWeblog());
-        // this.strategy.store(cat);
         categoryService.saveWeblogCategory(cat);
     }
     
@@ -113,22 +102,6 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
     @Override
     public void removeWeblogCategory(WeblogCategory cat)
             throws WebloggerException {
-        // if(!cat.retrieveWeblogEntries(false).isEmpty()) {
-        //     throw new WebloggerException("Cannot remove category with entries");
-        // }
-
-        // cat.getWeblog().getWeblogCategories().remove(cat);
-
-        // // remove cat
-        // this.strategy.remove(cat);
-
-        // if(cat.equals(cat.getWeblog().getBloggerCategory())) {
-        //     cat.getWeblog().setBloggerCategory(null);
-        //     this.strategy.store(cat.getWeblog());
-        // }
-
-        // // update weblog last modified date.  date updated by saveWebsite()
-        // roller.getWeblogManager().saveWeblog(cat.getWeblog());
         categoryService.removeWeblogCategory(cat);
     }
 
@@ -139,25 +112,7 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
     public void moveWeblogCategoryContents(WeblogCategory srcCat,
                                            WeblogCategory destCat)
             throws WebloggerException {
-
-        // // get all entries in category and subcats
-        // List<WeblogEntry> results = srcCat.retrieveWeblogEntries(false);
-
-        // // Loop through entries in src cat, assign them to dest cat
-        // Weblog website = destCat.getWeblog();
-        // for (WeblogEntry entry : results) {
-        //     entry.setCategory(destCat);
-        //     entry.setWebsite(website);
-        //     this.strategy.store(entry);
-        // }
-
-        // // Update Blogger API category if applicable
-        // WeblogCategory bloggerCategory = srcCat.getWeblog().getBloggerCategory();
-        // if (bloggerCategory != null && bloggerCategory.getId().equals(srcCat.getId())) {
-        //     srcCat.getWeblog().setBloggerCategory(destCat);
-        //     this.strategy.store(srcCat.getWeblog());
         categoryService.moveWeblogCategoryContents(srcCat, destCat);
-        // }
     }
     
     /**
@@ -165,10 +120,6 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
      */
     @Override
     public void saveComment(WeblogEntryComment comment) throws WebloggerException {
-        // this.strategy.store(comment);
-        
-        // // update weblog last modified date.  date updated by saveWebsite()
-        // roller.getWeblogManager().saveWeblog(comment.getWeblogEntry().getWebsite());
         commentService.saveComment(comment);
     }
     
@@ -177,10 +128,6 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
      */
     @Override
     public void removeComment(WeblogEntryComment comment) throws WebloggerException {
-        // this.strategy.remove(comment);
-        
-        // // update weblog last modified date.  date updated by saveWebsite()
-        // roller.getWeblogManager().saveWeblog(comment.getWeblogEntry().getWebsite());
         commentService.removeComment(comment);
     }
     
@@ -520,10 +467,7 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
     }
     
     private void removeWeblogEntryTag(WeblogEntryTag tag) throws WebloggerException {
-        if (tag.getWeblogEntry().isPublished()) {
-            updateTagCount(tag.getName(), tag.getWeblogEntry().getWebsite(), -1);
-        }
-        this.strategy.remove(tag);
+        tagService.removeWeblogEntryTag(tag);
     }
 
     /**
@@ -624,13 +568,6 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
     @Override
     public boolean isWeblogCategoryInUse(WeblogCategory cat)
             throws WebloggerException {
-        // if (cat.getWeblog().getBloggerCategory().equals(cat)) {
-        //     return true;
-        // }
-        // TypedQuery<WeblogEntry> q = strategy.getNamedQuery("WeblogEntry.getByCategory", WeblogEntry.class);
-        // q.setParameter(1, cat);
-        // int entryCount = q.getResultList().size();
-        // return entryCount > 0;
         return categoryService.isWeblogCategoryInUse(cat);
     }
 
@@ -640,58 +577,6 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
      */
     @Override
     public List<WeblogEntryComment> getComments(CommentSearchCriteria csc) throws WebloggerException {
-        
-        // List<Object> params = new ArrayList<>();
-        // int size = 0;
-        // StringBuilder queryString = new StringBuilder();
-        // queryString.append("SELECT c FROM WeblogEntryComment c ");
-        
-        // StringBuilder whereClause = new StringBuilder();
-        // if (csc.getEntry() != null) {
-        //     params.add(size++, csc.getEntry());
-        //     whereClause.append("c.weblogEntry = ?").append(size);
-        // } else if (csc.getWeblog() != null) {
-        //     params.add(size++, csc.getWeblog());
-        //     whereClause.append("c.weblogEntry.website = ?").append(size);
-        // }
-        
-        // if (csc.getSearchText() != null) {
-        //     params.add(size++, "%" + csc.getSearchText().toUpperCase() + "%");
-        //     appendConjuctionToWhereclause(whereClause, "upper(c.content) LIKE ?").append(size);
-        // }
-        
-        // if (csc.getStartDate() != null) {
-        //     Timestamp start = new Timestamp(csc.getStartDate().getTime());
-        //     params.add(size++, start);
-        //     appendConjuctionToWhereclause(whereClause, "c.postTime >= ?").append(size);
-        // }
-        
-        // if (csc.getEndDate() != null) {
-        //     Timestamp end = new Timestamp(csc.getEndDate().getTime());
-        //     params.add(size++, end);
-        //     appendConjuctionToWhereclause(whereClause, "c.postTime <= ?").append(size);
-        // }
-        
-        // if (csc.getStatus() != null) {
-        //     params.add(size++, csc.getStatus());
-        //     appendConjuctionToWhereclause(whereClause, "c.status = ?").append(size);
-        // }
-        
-        // if(whereClause.length() != 0) {
-        //     queryString.append(" WHERE ").append(whereClause);
-        // }
-        // if (csc.isReverseChrono()) {
-        //     queryString.append(" ORDER BY c.postTime DESC");
-        // } else {
-        //     queryString.append(" ORDER BY c.postTime ASC");
-        // }
-        
-        // TypedQuery<WeblogEntryComment> query = strategy.getDynamicQuery(queryString.toString(), WeblogEntryComment.class);
-        // setFirstMax( query, csc.getOffset(), csc.getMaxResults());
-        // for (int i=0; i<params.size(); i++) {
-        //     query.setParameter(i+1, params.get(i));
-        // }
-        // return query.getResultList();
         return commentService.getComments(csc);
         
     }
@@ -931,7 +816,7 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
         if (LOG.isDebugEnabled()) {
             LOG.debug("applyCommentDefaults");
         }
-        
+
         // TODO: Non-standard JPA bulk update, using parameter values in set clause
         Query q = strategy.getNamedUpdate(
                 "WeblogEntry.updateAllowComments&CommentDaysByWebsite");
@@ -940,73 +825,14 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
         q.setParameter(3, website);
         q.executeUpdate();
     }
-    
+
     /**
      * @inheritDoc
      */
     @Override
     public List<TagStat> getPopularTags(Weblog website, Date startDate, int offset, int limit)
     throws WebloggerException {
-        TypedQuery<TagStat> query;
-        List<TagStat> queryResults;
-        
-        if (website != null) {
-            if (startDate != null) {
-                Timestamp start = new Timestamp(startDate.getTime());
-                query = strategy.getNamedQuery(
-                        "WeblogEntryTagAggregate.getPopularTagsByWebsite&StartDate", TagStat.class);
-                query.setParameter(1, website);
-                query.setParameter(2, start);
-            } else {
-                query = strategy.getNamedQuery(
-                        "WeblogEntryTagAggregate.getPopularTagsByWebsite", TagStat.class);
-                query.setParameter(1, website);
-            }
-        } else {
-            if (startDate != null) {
-                Timestamp start = new Timestamp(startDate.getTime());
-                query = strategy.getNamedQuery(
-                        "WeblogEntryTagAggregate.getPopularTagsByWebsiteNull&StartDate", TagStat.class);
-                query.setParameter(1, start);
-            } else {
-                query = strategy.getNamedQuery(
-                        "WeblogEntryTagAggregate.getPopularTagsByWebsiteNull", TagStat.class);
-            }
-        }
-        setFirstMax( query, offset, limit);
-        queryResults = query.getResultList();
-        
-        double min = Integer.MAX_VALUE;
-        double max = Integer.MIN_VALUE;
-        
-        List<TagStat> results = new ArrayList<>(limit >= 0 ? limit : 25);
-        
-        if (queryResults != null) {
-            for (Object obj : queryResults) {
-                Object[] row = (Object[]) obj;
-                TagStat t = new TagStat();
-                t.setName((String) row[0]);
-                t.setCount(((Number) row[1]).intValue());
-
-                min = Math.min(min, t.getCount());
-                max = Math.max(max, t.getCount());
-                results.add(t);
-            }
-        }
-
-        min = Math.log(1+min);
-        max = Math.log(1+max);
-        
-        double range = Math.max(.01, max - min) * 1.0001;
-        
-        for (TagStat t : results) {
-            t.setIntensity((int) (1 + Math.floor(5 * (Math.log(1+t.getCount()) - min) / range)));
-        }
-
-        // sort results by name, because query had to sort by total
-        results.sort(TAG_STAT_NAME_COMPARATOR);
-        
-        return results;
+        return getPopularTags(website, startDate, offset, limit);
     }
     
     /**
@@ -1015,60 +841,7 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
     @Override
     public List<TagStat> getTags(Weblog website, String sortBy,
             String startsWith, int offset, int limit) throws WebloggerException {
-        Query query;
-        List<?> queryResults;
-        boolean sortByName = sortBy == null || !sortBy.equals("count");
-                
-        List<Object> params = new ArrayList<>();
-        int size = 0;
-        StringBuilder queryString = new StringBuilder();
-        queryString.append("SELECT w.name, SUM(w.total) FROM WeblogEntryTagAggregate w WHERE ");
-                
-        if (website != null) {
-            params.add(size++, website.getId());
-            queryString.append(" w.weblog.id = ?").append(size);
-        } else {
-            queryString.append(" w.weblog IS NULL"); 
-        }
-                       
-        if (startsWith != null && startsWith.length() > 0) {
-            params.add(size++, startsWith + '%');
-            queryString.append(" AND w.name LIKE ?").append(size);
-        }
-                    
-        if (sortBy != null && sortBy.equals("count")) {
-            sortBy = "w.total DESC";
-        } else {
-            sortBy = "w.name";
-        }
-        queryString.append(" GROUP BY w.name, w.total ORDER BY ").append(sortBy);
-
-        query = strategy.getDynamicQuery(queryString.toString());
-        for (int i=0; i<params.size(); i++) {
-            query.setParameter(i+1, params.get(i));
-        }
-        setFirstMax( query, offset, limit);
-        queryResults = query.getResultList();
-        
-        List<TagStat> results = new ArrayList<>();
-        if (queryResults != null) {
-            for (Object obj : queryResults) {
-                Object[] row = (Object[]) obj;
-                TagStat ce = new TagStat();
-                ce.setName((String) row[0]);
-                // The JPA query retrieves SUM(w.total) always as long
-                ce.setCount(((Long) row[1]).intValue());
-                results.add(ce);
-            }
-        }
-
-        if (sortByName) {
-            results.sort(TAG_STAT_NAME_COMPARATOR);
-        } else {
-            results.sort(TAG_STAT_COUNT_REVERSE_COMPARATOR);
-        }
-        
-        return results;
+        return tagService.getTags(website, sortBy, startsWith,offset, limit);
     }
     
     
@@ -1077,47 +850,7 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
      */
     @Override
     public boolean getTagComboExists(List<String> tags, Weblog weblog) throws WebloggerException{
-        
-        if (tags == null || tags.isEmpty()) {
-            return false;
-        }
-        
-        StringBuilder queryString = new StringBuilder();
-        queryString.append("SELECT DISTINCT w.name ");
-        queryString.append("FROM WeblogEntryTagAggregate w WHERE w.name IN (");
-        // Append tags as parameter markers to avoid potential escaping issues
-        // The IN clause would be of form (?1, ?2, ?3, ..)
-        List<Object> params = new ArrayList<>(tags.size() + 1);
-        final String paramSeparator = ", ";
-        int i;
-        for (i=0; i < tags.size(); i++) {
-            queryString.append('?').append(i+1).append(paramSeparator);
-            params.add(tags.get(i));
-        }
-        
-        // Remove the trailing paramSeparator
-        queryString.delete(queryString.length() - paramSeparator.length(),
-                queryString.length());
-        // Close the brace of IN clause
-        queryString.append(')');
-        
-        if(weblog != null) {
-            queryString.append(" AND w.weblog = ?").append(i+1);
-            params.add(weblog);
-        } else {
-            queryString.append(" AND w.weblog IS NULL");
-        }
-        
-        TypedQuery<String> q = strategy.getDynamicQuery(queryString.toString(), String.class);
-        for (int j=0; j<params.size(); j++) {
-            q.setParameter(j+1, params.get(j));
-        }
-        List<String> results = q.getResultList();
-        
-        //TODO: DatamapperPort: Since we are only interested in knowing whether
-        //results.size() == tags.size(). This query can be optimized to just fetch COUNT
-        //instead of objects as done currently
-        return (results != null && results.size() == tags.size());
+        return tagService.getTagComboExists(tags, weblog);
     }
 
     /**
@@ -1133,71 +866,9 @@ public class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
      */
     private void updateTagCount(String name, Weblog website, int amount)
     throws WebloggerException {
-        if (amount == 0) {
-            throw new WebloggerException("Tag increment amount cannot be zero.");
-        }
-        
-        if (website == null) {
-            throw new WebloggerException("Website cannot be NULL.");
-        }
-        
-        // The reason why add order lastUsed desc is to make sure we keep picking the most recent
-        // one in the case where we have multiple rows (clustered environment)
-        // eventually that second entry will have a very low total (most likely 1) and
-        // won't matter
-        TypedQuery<WeblogEntryTagAggregate> weblogQuery = strategy.getNamedQuery(
-                "WeblogEntryTagAggregate.getByName&WebsiteOrderByLastUsedDesc", WeblogEntryTagAggregate.class);
-        weblogQuery.setParameter(1, name);
-        weblogQuery.setParameter(2, website);
-        WeblogEntryTagAggregate weblogTagData;
-        try {
-            weblogTagData = weblogQuery.getSingleResult();
-        } catch (NoResultException e) {
-            weblogTagData = null;
-        }
-
-        TypedQuery<WeblogEntryTagAggregate> siteQuery = strategy.getNamedQuery(
-                "WeblogEntryTagAggregate.getByName&WebsiteNullOrderByLastUsedDesc", WeblogEntryTagAggregate.class);
-        siteQuery.setParameter(1, name);
-        WeblogEntryTagAggregate siteTagData;
-        try {
-            siteTagData = siteQuery.getSingleResult();
-        } catch (NoResultException e) {
-            siteTagData = null;
-        }
-        Timestamp lastUsed = new Timestamp((new Date()).getTime());
-        
-        // create it only if we are going to need it.
-        if (weblogTagData == null && amount > 0) {
-            weblogTagData = new WeblogEntryTagAggregate(null, website, name, amount);
-            weblogTagData.setLastUsed(lastUsed);
-            strategy.store(weblogTagData);
-            
-        } else if (weblogTagData != null) {
-            weblogTagData.setTotal(weblogTagData.getTotal() + amount);
-            weblogTagData.setLastUsed(lastUsed);
-            strategy.store(weblogTagData);
-        }
-        
-        // create it only if we are going to need it.
-        if (siteTagData == null && amount > 0) {
-            siteTagData = new WeblogEntryTagAggregate(null, null, name, amount);
-            siteTagData.setLastUsed(lastUsed);
-            strategy.store(siteTagData);
-            
-        } else if (siteTagData != null) {
-            siteTagData.setTotal(siteTagData.getTotal() + amount);
-            siteTagData.setLastUsed(lastUsed);
-            strategy.store(siteTagData);
-        }
-        
-        // delete all bad counts
-        Query removeq = strategy.getNamedUpdate(
-                "WeblogEntryTagAggregate.removeByTotalLessEqual");
-        removeq.setParameter(1, 0);
-        removeq.executeUpdate();
+       tagService.updateTagCount(name, website, amount);
     }
-    
+
     /**
      * @inheritDoc
      */
