@@ -21,6 +21,9 @@ nbproject
 log/
 target/
 
+codemr/
+logs/
+
 velocity.log
 
 tomcat-base
