@@ -1,0 +1,52 @@
+[
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/planet/business/jpa/JPAPlanetManagerImpl.java",
+    "smell": "Large Class (Too Many Methods)",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: Large Class (Too Many Methods)\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  },
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/planet/pojos/SubscriptionEntry.java",
+    "smell": "God Class",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: God Class\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  },
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/util/DateUtil.java",
+    "smell": "God Class",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: God Class\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  },
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/util/DateUtil.java",
+    "smell": "Large Class (Too Many Methods)",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: Large Class (Too Many Methods)\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  },
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/weblogger/business/FileContentManagerImpl.java",
+    "smell": "God Class",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: God Class\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  },
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/weblogger/business/FileContentManagerImpl.java",
+    "smell": "Large Class (Too Many Methods)",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: Large Class (Too Many Methods)\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  },
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/weblogger/business/MediaFileManager.java",
+    "smell": "Large Class (Too Many Methods)",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: Large Class (Too Many Methods)\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  },
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/weblogger/business/MultiWeblogURLStrategy.java",
+    "smell": "God Class",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: God Class\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  },
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/weblogger/business/MultiWeblogURLStrategy.java",
+    "smell": "Large Class (Too Many Methods)",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: Large Class (Too Many Methods)\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  },
+  {
+    "file": "./temp_repo/app/src/main/java/org/apache/roller/weblogger/business/UserManager.java",
+    "smell": "Large Class (Too Many Methods)",
+    "suggestion": "\n[MOCK LLM RESPONSE]\n\nDesign Smell: Large Class (Too Many Methods)\n\nSuggested Refactoring:\n- Extract smaller methods to reduce complexity\n- Improve separation of concerns\n- Rename variables for clarity\n- Move responsibilities to appropriate classes\n\nNote: This is a simulated LLM response used for documentation.\n"
+  }
+]
